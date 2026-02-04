@@ -10,10 +10,12 @@ import {
 } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ProductSelect } from '@/db/schema'
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { useQueryClient } from '@tanstack/react-query'
+import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { ArrowLeftIcon, ShoppingBagIcon, SparklesIcon } from 'lucide-react'
 import { Suspense } from 'react'
+import { mutateCartFn } from '../cart'
 
 const fetchProductByIdFn = createServerFn({ method: 'GET' })
   .inputValidator((data: { id: string }) => data)
@@ -76,7 +78,8 @@ export const Route = createFileRoute('/products/$id')({
 })
 
 function RouteComponent() {
-  const { id } = Route.useParams()
+  const router = useRouter()
+  const queryClient = useQueryClient()
   const { product, recommendedProducts } = Route.useLoaderData()
 
   return (
@@ -143,17 +146,17 @@ function RouteComponent() {
                       console.log('add to cart')
                       e.preventDefault()
                       e.stopPropagation()
-                      // await mutateCartFn({
-                      //   data: {
-                      //     action: 'add',
-                      //     productId: product.id,
-                      //     quantity: 1,
-                      //   },
-                      // })
-                      // await router.invalidate({ sync: true })
-                      // await queryClient.invalidateQueries({
-                      //   queryKey: ['cart-items-data'],
-                      // })
+                      await mutateCartFn({
+                        data: {
+                          action: 'add',
+                          productId: product.id,
+                          quantity: 1,
+                        },
+                      })
+                      await router.invalidate({ sync: true })
+                      await queryClient.invalidateQueries({
+                        queryKey: ['cart-items-data'],
+                      })
                     }}
                   >
                     <ShoppingBagIcon size={16} />
